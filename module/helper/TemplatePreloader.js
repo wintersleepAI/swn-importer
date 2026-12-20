@@ -12,6 +12,6 @@ export class TemplatePreloader {
             "modules/swn-importer/templates/tag.html",
             "modules/swn-importer/templates/tagLinks.html"
         ];
-        return loadTemplates(templatePaths);
+        return foundry.applications.handlebars.loadTemplates(templatePaths);
     }
 }

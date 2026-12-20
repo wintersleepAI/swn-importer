@@ -7,94 +7,90 @@ import { Utils } from './utils.js';
 
 export class Importer {
 
-    dialog;
+    /** @type {ImportDialog|null} */
+    dialog = null;
 
-    constructor() {
-        this.dialog = new ImportDialog(this);
-    }
-
-    // TODO!
     static removeExistingData() {
         if (game.user?.isGM) {
-            Folders.instance?.filter(f => Utils.getIdFlag(f) !== undefined).forEach(f => f.delete());
-            Journal.instance?.filter(j => Utils.getIdFlag(j) !== undefined).forEach(j => j.delete());
-            Scenes.instance?.filter(s => Utils.getIdFlag(s) !== undefined).forEach(s => s.delete());
+            game.folders?.filter(f => Utils.getIdFlag(f) !== undefined).forEach(f => f.delete());
+            game.journal?.filter(j => Utils.getIdFlag(j) !== undefined).forEach(j => j.delete());
+            game.scenes?.filter(s => Utils.getIdFlag(s) !== undefined).forEach(s => s.delete());
         }
     }
 
-    // TODO!
     openImportDialog() {
-        this.dialog.render(true);
+        if (!this.dialog || this.dialog.state === foundry.applications.api.ApplicationV2.RENDER_STATES.CLOSED) {
+            this.dialog = new ImportDialog(this);
+        }
+        this.dialog.render({ force: true });
     }
 
     /**
      * Attach the import button on the scene directory panel
-     * @param sceneDirectory The jquery object of the SceneDirectory
+     * @param sceneDirectory The SceneDirectory application
+     * @param html The rendered HTMLElement of the SceneDirectory
      */
-    initUI(sceneDirectory) {
-        if (game.user?.isGM) {
-            const content = `
-                <button id='swn-import-button' title='${Utils.getLabel("IMPORT-BUTTON-TOOLTIP")}'>
-                    <i class='fas fa-cloud-download-alt'></i>
-                    ${Utils.getLabel("IMPORT-BUTTON-NAME")}
-                </button>
-            `;
-            const html = $(sceneDirectory); // convert to jQuery
-            html.find('.header-actions').append(content);
-            html.on('click', '#swn-import-button', _ => this.openImportDialog());
-        }
+    initUI(sceneDirectory, html) {
+        if (!game.user?.isGM) return;
+        const element = html instanceof HTMLElement ? html : (html?.[0] ?? sceneDirectory?.element);
+        const actions = element?.querySelector('.header-actions');
+        if (!actions || actions.querySelector('#swn-import-button')) return;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'swn-import-button';
+        button.title = Utils.getLabel("IMPORT-BUTTON-TOOLTIP");
+        button.innerHTML = `<i class="fas fa-cloud-download-alt" inert></i> <span>${Utils.getLabel("IMPORT-BUTTON-NAME")}</span>`;
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            this.openImportDialog();
+        });
+        actions.append(button);
     }
 
     /**
      * Imports a sector file into Foundry, creating journals and a scene and showing a result dialog
-     * @param fileName The sector file path
+     * @param source The sector file (File/Blob) or a URL to fetch it from
      * @param options The import options
      */
-    async importFile(fileName, options) {
+    async importFile(source, options) {
         const start = new Date();
 
-        if (game.user?.isGM) {
-            try {
-                const importedData = await (await fetch(fileName)).json();
+        if (!game.user?.isGM) return;
 
-                const loader = new SectorLoader(importedData, options);
-                const result = await loader.import();
+        const { DialogV2 } = foundry.applications.api;
+        const ok = { label: Utils.getLabel("ACCEPT-BUTTON"), icon: 'fas fa-check' };
 
-                let journals = 0;
-                result.nodeMap.forEach(node => {
-                    if (node.journal) {
-                        journals++;
-                    }
-                })
+        try {
+            const importedData = (source instanceof Blob)
+                ? JSON.parse(await source.text())
+                : await (await fetch(source)).json();
 
-                const name = result.root.entity.name;
-                const time = (new Date()).getTime() - start.getTime();
+            const loader = new SectorLoader(importedData, options);
+            const result = await loader.import();
 
-                new Dialog({
-                    title: Utils.getLabel("RESULT-DIALOG-TITLE"),
-                    content: Utils.formatLabel("RESULT-DIALOG-CONTENT", { sectorName: name, journals, time }),
-                    buttons: {
-                        ok: {
-                            icon: '<i class="fas fa-check"></i>',
-                            label: Utils.getLabel("ACCEPT-BUTTON")
-                        }
-                    },
-                    default: "ok"
-                }).render(true);
-            } catch (e) {
-                console.log(e);
-                new Dialog({
-                    title: Utils.getLabel("RESULT-DIALOG-TITLE"),
-                    content: String(e),
-                    buttons: {
-                        ok: {
-                            icon: '<i class="fas fa-check"></i>',
-                            label: Utils.getLabel("ACCEPT-BUTTON")
-                        }
-                    },
-                    default: "ok"
-                }).render(true);
-            }
+            let journals = 0;
+            result.nodeMap.forEach(node => {
+                if (node.journal) {
+                    journals++;
+                }
+            });
+
+            const name = result.root.entity.name;
+            const time = (new Date()).getTime() - start.getTime();
+
+            await DialogV2.prompt({
+                window: { title: Utils.getLabel("RESULT-DIALOG-TITLE") },
+                content: `<p>${Utils.formatLabel("RESULT-DIALOG-CONTENT", { sectorName: name, journals, time })}</p>`,
+                ok
+            });
+        } catch (e) {
+            console.error(e);
+            await DialogV2.prompt({
+                window: { title: Utils.getLabel("RESULT-DIALOG-TITLE") },
+                content: `<p>${foundry.utils.escapeHTML(String(e))}</p>`,
+                ok
+            });
         }
     }
 
@@ -102,9 +98,7 @@ export class Importer {
      * Register the handlebars partials
      */
     async registerPartials() {
-        const templates = await loadTemplates(Constants.PARTIALS.map(t => Utils.getTemplatePath(t + ".html")));
-        Constants.PARTIALS.forEach((name, index) => {
-            Handlebars.registerPartial(name, templates[index]);
-        })
+        const partials = Object.fromEntries(Constants.PARTIALS.map(t => [t, Utils.getTemplatePath(t + ".html")]));
+        await foundry.applications.handlebars.loadTemplates(partials);
     }
 }

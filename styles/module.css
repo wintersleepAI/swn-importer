@@ -1,0 +1,19 @@
+
+#swn-importer-dialog .flexrow:has(> input[type="checkbox"]) {
+    gap: 0.5rem;
+    align-items: center;
+}
+
+#swn-importer-dialog .flexrow > input[type="checkbox"] {
+    flex: 0 0 auto;
+}
+
+#swn-importer-dialog .swn-importer-form {
+    flex: 1;
+    min-height: 0;
+}
+
+#swn-importer-dialog .form-footer {
+    flex: none;
+    padding-top: 0.5rem;
+}

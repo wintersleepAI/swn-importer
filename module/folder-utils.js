@@ -24,7 +24,7 @@ export class FolderUtils {
         }
 
         if (addTimestamp) {
-            name = Utils.getTimestampedName(Folders.instance, name);
+            name = Utils.getTimestampedName(game.folders, name);
         }
 
         return {

@@ -11,7 +11,7 @@ export class TemplateUtils {
      */
     static async renderJournalContent(type, data) {
         const path = TemplateUtils.getTemplatePath(type);
-        const content = await renderTemplate(path, data);
+        const content = await foundry.applications.handlebars.renderTemplate(path, data);
         return content;
     }
 

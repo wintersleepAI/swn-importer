@@ -1,52 +1,62 @@
-import { Importer } from './importer.js';
 import { Options } from './model/options.js';
 import { Utils } from './utils.js';
 
-export class ImportDialog extends FormApplication {
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-    static get defaultOptions() {
-        const defaults = super.defaultOptions;
+export class ImportDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
-        const overrides = {
-            popOut: true,
+    static DEFAULT_OPTIONS = {
+        id: 'swn-importer-dialog',
+        tag: 'form',
+        classes: ['swn-importer-dialog'],
+        window: {
+            title: 'SWN-IMPORTER.DIALOG-TITLE',
+            icon: 'fas fa-cloud-download-alt',
             minimizable: true,
-            resizable: true,
-            height: 'auto',
-            id: 'swn-importer-dialog',
+            resizable: true
+        },
+        position: {
+            width: 560,
+            height: 720
+        },
+        form: {
+            handler: ImportDialog.#onSubmit,
+            closeOnSubmit: false
+        }
+    };
+
+    static PARTS = {
+        form: {
             template: Utils.getTemplatePath("dialog.html"),
-            title: Utils.getLabel("DIALOG-TITLE"),
-            editable: true
-        };
+            scrollable: ['']
+        },
+        footer: {
+            template: Utils.getTemplatePath("dialog-footer.html")
+        }
+    };
 
-        const mergedOptions = mergeObject(defaults, overrides);
-
-        return mergedOptions;
-    }
-
-    constructor(importer) {
-        super({});
+    constructor(importer, options = {}) {
+        super(options);
         this.importer = importer;
     }
 
-    getData() {
-        return new Options();
+    async _prepareContext(options) {
+        const context = await super._prepareContext(options);
+        return Object.assign(context, new Options());
     }
 
-    async _updateObject(event, formData) {
-        const url = ImportDialog.getFileUrl();
-        if (formData && url) {
-            await this.close();
-            this.importer.importFile(url, formData);
+    /**
+     * Handle the form submission: read the selected file and start the import
+     * @this {ImportDialog}
+     */
+    static async #onSubmit(event, form, formData) {
+        const file = form.querySelector('#swn-sector-file')?.files?.[0];
+        if (!file) {
+            ui.notifications.warn(Utils.getLabel("DIALOG-UPLOAD-FILE"));
+            return;
         }
-    }
-
-    static getFileUrl() {
-        const input = $('#swn-sector-file')[0];
-        if (input && input.files?.length) {
-            return URL.createObjectURL(input.files.item(0));
-        } else {
-            return null;
-        }
+        await this.close();
+        await this.importer.importFile(file, formData.object);
     }
 
 }

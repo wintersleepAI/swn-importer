@@ -35,20 +35,39 @@ export class SceneUtils {
                 distance: 1,
             },
             height: this.getSceneHeight(sector.rows, sector.columns),
-            background: {
-                src: options.backgroundPath,
-                color: Constants.BACKGROUND_COLOR,
-                alpha: 1
-            },
             thumb: options.backgroundPath,
-            name: Utils.getTimestampedName(Scenes.instance, sectorTree.root.entity.name),
+            name: Utils.getTimestampedName(game.scenes, sectorTree.root.entity.name),
             padding: 0,
             notes: NoteUtils.getSectorNotes(sectorTree, options),
             width: this.getSceneWidth(sector.columns),
             drawings: this.getSectorLabels(sectorTree, options)
         };
 
+        this.applyBackground(sceneData, options);
+
         return sceneData;
+    }
+
+    /**
+     * Set the scene background image and color.
+     * Foundry v14 stores these on the scene's Level documents; earlier versions on the scene itself.
+     */
+    static applyBackground(sceneData, options) {
+        if ((game.release?.generation ?? 0) >= 14) {
+            const levelId = foundry.documents.BaseScene.metadata.defaultLevelId;
+            sceneData.levels = [{
+                _id: levelId,
+                name: game.i18n.localize(foundry.documents.Level.metadata.label),
+                background: {
+                    src: options.backgroundPath || null,
+                    color: Constants.BACKGROUND_COLOR
+                }
+            }];
+            sceneData.initialLevel = levelId;
+        } else {
+            sceneData.background = { src: options.backgroundPath || null };
+            sceneData.backgroundColor = Constants.BACKGROUND_COLOR;
+        }
     }
 
     static getSceneHeight(rows) {
@@ -78,9 +97,8 @@ export class SceneUtils {
             text,
             textColor,
             fontSize,
-            fillColor: null,        // can be null if text is visible
-            strokeWidth: 0,         // ok, because text is visible
-            strokeColor: null,
+            fillType: CONST.DRAWING_FILL_TYPES.NONE,
+            strokeWidth: 0,
             flags: {}
         };
     }

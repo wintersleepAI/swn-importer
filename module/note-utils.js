@@ -71,8 +71,8 @@ export class NoteUtils {
             text: node.entity.name?.length > 0 ? node.entity.name : Utils.getTypeName(node.type),
             textAnchor: foundry.CONST.TEXT_ANCHOR_POINTS.CENTER,
             flags: Utils.getNodeFlags(node),
-            x: iconPosition.x,
-            y: iconPosition.y
+            x: Math.round(iconPosition.x),
+            y: Math.round(iconPosition.y)
         };
 
         return note;

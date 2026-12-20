@@ -24,7 +24,7 @@ export class JournalUtils {
     static getEmptyJournalData(node, options) {
         const hidden = (options.onlyGMJournals || node.entity.isHidden);
         
-        const permission = {
+        const ownership = {
             default: hidden ? CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE : CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER
         };
 
@@ -38,7 +38,7 @@ export class JournalUtils {
             name,
             folder,
             flags: Utils.getNodeFlags(node),
-            permission,
+            ownership,
             pages: shouldIncludeImage ? [{ name: 'Image', type: 'image', src: imageSrc }] : []
         };
 
@@ -65,7 +65,7 @@ export class JournalUtils {
                         name, 
                         type: "text",
                         text: {
-                            format: 1,
+                            format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
                             content
                         }
                     }
@@ -79,8 +79,8 @@ export class JournalUtils {
                         name: tag.name + " [Tag]",
                         type: "text",
                         text: {
-                            format: 1,
-                            content: await renderTemplate(Utils.getTemplatePath("tag.html"), tag)
+                            format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
+                            content: await foundry.applications.handlebars.renderTemplate(Utils.getTemplatePath("tag.html"), tag)
                         }
                     });
                 }
@@ -102,14 +102,14 @@ export class JournalUtils {
             _id: tagNode.journal?.id,
             name,
             folder: folder?.id,
-            permission: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
-            flags: {},
+            ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
+            flags: Utils.getTagFlags(tagNode),
             pages: [{
                 name: name,
                 type: "text",
                 text: {
-                    format: 1,
-                    content: await renderTemplate(Utils.getTemplatePath("tag.html"), tagNode.displayTag)
+                    format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
+                    content: await foundry.applications.handlebars.renderTemplate(Utils.getTemplatePath("tag.html"), tagNode.displayTag)
                 }
             }]
         };
