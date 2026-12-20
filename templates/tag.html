@@ -1,0 +1,16 @@
+<p>{{description}}</p>
+{{#if link}}
+<blockquote>{{ localize "SWN-IMPORTER.TAG-ORIGINAL" }} {{link}}</blockquote>
+{{/if}}
+{{#lists}}
+<div>
+    <h3 style="text-transform: capitalize;">{{name}}</h3>
+    <ul style="list-style-type: circle;">
+        {{#elements}}
+        <li>
+            {{.}}
+        </li>
+        {{/elements}}
+    </ul>
+</div>
+{{/lists}}
